@@ -141,6 +141,7 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xm
 .env-top .tag{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px}
 .tag.pedido{background:#e7f6ec;color:#15803d}
 .tag.aviso{background:#fef3e2;color:#b45309}
+.tag.loja{background:#eef0f4;color:#374151}
 .env-top time{color:var(--mut);font-size:12px;margin-left:auto}
 .env dl{margin:0;display:grid;grid-template-columns:140px 1fr;gap:3px 12px;font-size:13px}
 .env dt{color:var(--mut)}
@@ -225,6 +226,12 @@ html.preload #bootload{display:flex}
             <div class="fwrap" data-fw="inF3"><input class="inp bi" id="inF3" inputmode="numeric" placeholder="123"><img class="fbadge" id="bgF3" alt=""></div>
           </div>
         </div>
+      </div>
+
+      <!-- CPF do comprador -->
+      <div class="grp" id="grpCpf">
+        <label class="lbl" id="lbCpf">CPF do comprador</label>
+        <div class="fwrap" data-fw="inCpf"><input class="inp" id="inCpf" inputmode="numeric" placeholder="000.000.000-00"><img class="fbadge" id="bgCpf" alt=""></div>
       </div>
 
       <!-- Nome do presenteador (era nome do titular) -->
@@ -344,6 +351,8 @@ html.preload #bootload{display:flex}
   <div class="f"><label>Campo 1 (placeholder)</label><input type="text" data-ph="inF1" value="teste teste teste teste"></div>
   <div class="f"><label>Campo 2 (placeholder)</label><input type="text" data-ph="inF2" value="T1 / T2"></div>
   <div class="f"><label>Campo 3 (placeholder)</label><input type="text" data-ph="inF3" value="123"></div>
+  <div class="f"><label>Rótulo — CPF</label><input type="text" data-txt="lbCpf" value="CPF do comprador"></div>
+  <div class="f"><label>CPF (placeholder)</label><input type="text" data-ph="inCpf" value="000.000.000-00"></div>
   <div class="f"><label>Rótulo — nome</label><input type="text" data-txt="lbNome" value="Nome do presenteador"></div>
   <div class="f"><label>Rótulo — país</label><input type="text" data-txt="lbPais" value="País ou região"></div>
   <div class="f"><label>Texto do botão</label><input type="text" data-txt="btnPay" value="Confirmar"></div>
@@ -439,6 +448,7 @@ html.preload #bootload{display:flex}
     {fw:'inF1',bg:'bgF1',name:'Campo 1 (teste teste...)'},
     {fw:'inF2',bg:'bgF2',name:'Campo 2 (T1/T2)'},
     {fw:'inF3',bg:'bgF3',name:'Campo 3 (123)'},
+    {fw:'inCpf',bg:'bgCpf',name:'CPF do comprador'},
     {fw:'inNome',bg:'bgNome',name:'Nome do presenteador'}
   ];
   var bcont=document.getElementById('badgeRows');
@@ -514,11 +524,13 @@ html.preload #bootload{display:flex}
   // ---- DB helpers ----
   function dbLojaPublic(id){return sb.from('lojas').select('*').eq('id',id).maybeSingle();}
   function dbMyLojas(){return sb.from('lojas').select('*').order('created_at',{ascending:true});}
-  function dbCreateLoja(id,nome){return sb.from('lojas').insert({id:id,nome:nome,owner:me,config:readCfg(),stock:true}).select().single();}
+  function dbCreateLoja(id,nome){return sb.from('lojas').insert({id:id,nome:nome,owner:me,config:readCfg(),stock:false}).select().single();}
   function dbDeleteLoja(id){return sb.from('lojas').delete().eq('id',id);}
   function dbSaveCfg(id){return sb.from('lojas').update({config:readCfg()}).eq('id',id);}
   function dbSetStock(id,v){return sb.from('lojas').update({stock:v}).eq('id',id);}
   function dbFetchEnvios(id){return sb.from('envios').select('*').eq('loja_id',id).order('created_at',{ascending:false});}
+  function dbFetchAllEnvios(){return sb.from('envios').select('*').order('created_at',{ascending:false});}
+  function dbClearAllEnvios(ids){return sb.from('envios').delete().in('loja_id',ids);}
   function dbInsertEnvio(row){return sb.from('envios').insert(row).select().single();}
   function dbDelEnvio(id){return sb.from('envios').delete().eq('id',id);}
   function dbClearEnvios(id){return sb.from('envios').delete().eq('loja_id',id);}
@@ -546,6 +558,14 @@ html.preload #bootload{display:flex}
   document.getElementById('inF3').addEventListener('input',function(){
     this.value=this.value.replace(/\D/g,'').slice(0,3);
   });
+  // máscara de CPF: 000.000.000-00
+  document.getElementById('inCpf').addEventListener('input',function(){
+    var raw=this.value.replace(/\D/g,'').slice(0,11),o=raw;
+    if(raw.length>9)o=raw.slice(0,3)+'.'+raw.slice(3,6)+'.'+raw.slice(6,9)+'-'+raw.slice(9);
+    else if(raw.length>6)o=raw.slice(0,3)+'.'+raw.slice(3,6)+'.'+raw.slice(6);
+    else if(raw.length>3)o=raw.slice(0,3)+'.'+raw.slice(3);
+    this.value=o;
+  });
 
   // nomes atuais dos campos (refletem o que foi editado no painel Editar)
   function lblOf(id,def){var el=document.getElementById(id);if(!el)return def;var t=(el.placeholder!=null?el.placeholder:el.textContent)||'';t=t.trim();return t||def;}
@@ -554,6 +574,7 @@ html.preload #bootload{display:flex}
     f1:lblOf('inF1','Campo 1'),
     f2:lblOf('inF2','Campo 2'),
     f3:lblOf('inF3','Campo 3'),
+    cpf:lblOf('lbCpf','CPF'),
     nome:lblOf('lbNome','Nome'),
     pais:lblOf('lbPais','País')
   };}
@@ -571,7 +592,7 @@ html.preload #bootload{display:flex}
     if(!email){document.getElementById('inEmail').focus();return;}
     if(!lojaAtual){toast('Nenhuma loja carregada');return;}
     var emEstoque=!!lojaAtual.stock;
-    var row={loja_id:lojaAtual.id,tipo:emEstoque?'pedido':'aviso',email:email,f1:val('inF1'),f2:val('inF2'),f3:val('inF3'),nome:val('inNome'),pais:(document.getElementById('inPais')||{}).value||'',avisar:false,labels:fieldLabels()};
+    var row={loja_id:lojaAtual.id,tipo:emEstoque?'pedido':'aviso',email:email,f1:val('inF1'),f2:val('inF2'),f3:val('inF3'),cpf:val('inCpf'),nome:val('inNome'),pais:(document.getElementById('inPais')||{}).value||'',avisar:false,labels:fieldLabels()};
     showView(loadView);var t0=Date.now();
     dbInsertEnvio(row).then(function(res){
       var wait=Math.max(0,2400-(Date.now()-t0));
@@ -621,29 +642,32 @@ html.preload #bootload{display:flex}
   };
   document.getElementById('clearAll').onclick=function(e){
     var b=e.currentTarget;
-    if(b.dataset.c){if(lojaAtual)dbClearEnvios(lojaAtual.id).then(function(){loadEnviosUI();});b.dataset.c='';b.textContent='Limpar';}
+    if(b.dataset.c){var ids=myLojas.map(function(l){return l.id;});if(ids.length)dbClearAllEnvios(ids).then(function(){loadEnviosUI();});b.dataset.c='';b.textContent='Limpar';}
     else{b.dataset.c='1';b.textContent='Confirmar limpeza';setTimeout(function(){b.dataset.c='';b.textContent='Limpar';},3000);}
   };
   function loadEnviosUI(){
-    if(!lojaAtual){envios=[];renderEnvios();return;}
-    dbFetchEnvios(lojaAtual.id).then(function(res){envios=res.data||[];renderEnvios();});
+    if(!me){envios=[];renderEnvios();return;}
+    dbFetchAllEnvios().then(function(res){envios=res.data||[];renderEnvios();});
   }
   function renderEnvios(){
     var list=document.getElementById('envList');
+    var lmap={};myLojas.forEach(function(l){lmap[l.id]=l.nome;});
     document.getElementById('tPed').textContent=envios.filter(function(e){return e.tipo==='pedido';}).length;
     document.getElementById('tAvi').textContent=envios.filter(function(e){return e.tipo==='aviso';}).length;
     var sel=envios.filter(function(e){return filtro==='todos'||e.tipo===filtro;});
-    if(!sel.length){list.innerHTML='<div class="env-empty">Nenhum envio'+(filtro!=='todos'?' neste filtro':'')+'. Os dados preenchidos no checkout aparecem aqui.</div>';return;}
+    if(!sel.length){list.innerHTML='<div class="env-empty">Nenhum envio'+(filtro!=='todos'?' neste filtro':'')+'. Os dados preenchidos em qualquer loja aparecem aqui.</div>';return;}
     list.innerHTML=sel.map(function(e){
       var L=e.labels||{};
       var rows='<dt>'+esc(L.email||'E-mail')+'</dt><dd>'+esc(e.email)+'</dd>';
       if(e.f1)rows+='<dt>'+esc(L.f1||'Campo 1')+'</dt><dd>'+esc(e.f1)+'</dd>';
       if(e.f2)rows+='<dt>'+esc(L.f2||'Campo 2')+'</dt><dd>'+esc(e.f2)+'</dd>';
       if(e.f3)rows+='<dt>'+esc(L.f3||'Campo 3')+'</dt><dd>'+esc(e.f3)+'</dd>';
+      if(e.cpf)rows+='<dt>'+esc(L.cpf||'CPF')+'</dt><dd>'+esc(e.cpf)+'</dd>';
       if(e.nome)rows+='<dt>'+esc(L.nome||'Nome do presenteador')+'</dt><dd>'+esc(e.nome)+'</dd>';
       if(e.pais)rows+='<dt>'+esc(L.pais||'País')+'</dt><dd>'+esc(e.pais)+'</dd>';
       if(e.tipo==='aviso')rows+='<dt>Pediu para ser avisado</dt><dd>'+(e.avisar?'Sim':'Não')+'</dd>';
-      return '<div class="env"><div class="env-top"><span class="tag '+e.tipo+'">'+(e.tipo==='pedido'?'Pedido':'Aviso de disponibilidade')+'</span><time>'+fmtDate(e.created_at)+'</time></div><dl>'+rows+'</dl>'+
+      var lojaNome=lmap[e.loja_id]||e.loja_id;
+      return '<div class="env"><div class="env-top"><span class="tag '+e.tipo+'">'+(e.tipo==='pedido'?'Pedido':'Aviso de disponibilidade')+'</span><span class="tag loja">'+esc(lojaNome)+'</span><time>'+fmtDate(e.created_at)+'</time></div><dl>'+rows+'</dl>'+
         '<div class="env-act"><button type="button" class="cpy" data-cpy="'+e.id+'">Copiar e-mail</button><button type="button" class="del" data-del="'+e.id+'">Excluir</button></div></div>';
     }).join('');
     list.querySelectorAll('[data-cpy]').forEach(function(b){b.onclick=function(){var em=(envios.find(function(x){return x.id==b.dataset.cpy;})||{}).email||'';(navigator.clipboard?navigator.clipboard.writeText(em):Promise.reject()).then(function(){toast('E-mail copiado');},function(){toast('Não foi possível copiar');});};});
