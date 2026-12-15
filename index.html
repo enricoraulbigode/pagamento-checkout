@@ -155,7 +155,8 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xm
 .lojabar label{font-size:13px;color:#6b7280}
 .lojabar select{border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13.5px;min-width:150px}
 .lojabar button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 11px;font-size:12.5px;cursor:pointer;color:var(--ink)}
-.lojabar #sairBtn{margin-left:auto;color:#d33;border-color:#f0c0c0}
+.lojabar #apagarLojaBtn{margin-left:auto;color:#d33;border-color:#f0c0c0}
+.lojabar #sairBtn{color:var(--mut)}
 .lojabar #editarApar{background:#1a1f36;color:#fff;border-color:#1a1f36}
 .lojabar .lb-link{margin-top:10px;font-size:12.5px;color:#6b7280;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .lojabar code{background:#eef0f4;padding:3px 7px;border-radius:6px;font-size:12px;word-break:break-all}
@@ -462,6 +463,7 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xm
   function dbLojaPublic(id){return sb.from('lojas').select('*').eq('id',id).maybeSingle();}
   function dbMyLojas(){return sb.from('lojas').select('*').order('created_at',{ascending:true});}
   function dbCreateLoja(id,nome){return sb.from('lojas').insert({id:id,nome:nome,owner:me,config:readCfg(),stock:true}).select().single();}
+  function dbDeleteLoja(id){return sb.from('lojas').delete().eq('id',id);}
   function dbSaveCfg(id){return sb.from('lojas').update({config:readCfg()}).eq('id',id);}
   function dbSetStock(id,v){return sb.from('lojas').update({stock:v}).eq('id',id);}
   function dbFetchEnvios(id){return sb.from('envios').select('*').eq('loja_id',id).order('created_at',{ascending:false});}
@@ -601,6 +603,7 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xm
   lojaBar.innerHTML='<div class="lb-row"><label>Loja</label><select id="lojaSel"></select>'+
     '<button type="button" id="novaLojaBtn">+ Nova loja</button>'+
     '<button type="button" id="editarApar">Editar aparência</button>'+
+    '<button type="button" id="apagarLojaBtn">Apagar loja</button>'+
     '<button type="button" id="sairBtn">Sair</button></div>'+
     '<div class="lb-link">Link do checkout: <code id="lojaLink">—</code> <button type="button" id="copyLink">Copiar</button></div>';
   var admBody=document.querySelector('.adm-body');admBody.insertBefore(lojaBar,admBody.firstChild);
@@ -616,6 +619,23 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xm
   document.getElementById('editarApar').onclick=function(){if(!lojaAtual)return;enterEdit();};
   document.getElementById('copyLink').onclick=function(){if(!lojaAtual||!navigator.clipboard)return;navigator.clipboard.writeText(checkoutLink(lojaAtual.id)).then(function(){toast('Link copiado');});};
   document.getElementById('sairBtn').onclick=function(){sb.auth.signOut().then(function(){location.reload();});};
+  document.getElementById('apagarLojaBtn').onclick=function(e){
+    var b=e.currentTarget;if(!lojaAtual)return;
+    if(b.dataset.c){
+      var id=lojaAtual.id;
+      dbDeleteLoja(id).then(function(res){
+        if(res&&res.error){toast('Erro ao apagar');return;}
+        myLojas=myLojas.filter(function(x){return x.id!==id;});
+        if(myLojas.length){selectLoja(myLojas[0]);}
+        else{dbCreateLoja('loja1','Minha loja 1').then(function(r){if(r.data){myLojas=[r.data];selectLoja(r.data);}});}
+        toast('Loja apagada');
+      });
+      b.dataset.c='';b.textContent='Apagar loja';
+    }else{
+      b.dataset.c='1';b.textContent='Confirmar exclusão';
+      setTimeout(function(){b.dataset.c='';b.textContent='Apagar loja';},3000);
+    }
+  };
   document.getElementById('novaLojaBtn').onclick=function(){
     var nome=prompt('Nome da nova loja:');if(!nome)return;
     var base=nome.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||('loja'+Date.now());
