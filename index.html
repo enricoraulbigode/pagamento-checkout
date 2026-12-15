@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Checkout — base editável</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2316a34a'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<script>try{if(new URLSearchParams(location.search).get('loja'))document.documentElement.classList.add('preload');}catch(e){}</script>
 <style>
 :root{
   --brand:#fbbc04; --brand-ink:#1a1f36; --btnink:#1a1f36;
@@ -170,6 +172,13 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xm
 .lojabar .lb-link{margin-top:10px;font-size:12.5px;color:#6b7280;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .lojabar code{background:#eef0f4;padding:3px 7px;border-radius:6px;font-size:12px;word-break:break-all}
 .painelbtn{right:120px}
+/* tela neutra enquanto a loja certa não carrega (evita flash da loja padrão) */
+html.preload .wrap{visibility:hidden}
+#bootload{position:fixed;inset:0;background:#ffffff;z-index:70;display:none;align-items:center;justify-content:center}
+html.preload #bootload{display:flex}
+#bootload .bspin{width:46px;height:46px;border:4px solid #e9ebf0;border-top-color:#b4bcc8;border-radius:50%;animation:spin .8s linear infinite}
+.okmark.hasimg{background:none;width:auto;height:auto;border-radius:0}
+.okmark.hasimg img{max-height:84px;max-width:170px;object-fit:contain}
 @media(max-width:860px){
   .wrap{grid-template-columns:1fr}
   .sum{padding:34px 8% 28px}
@@ -179,6 +188,7 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xm
 </style>
 </head>
 <body>
+<div id="bootload"><div class="bspin"></div></div>
 <div class="wrap">
   <!-- LEFT -->
   <aside class="sum">
@@ -255,9 +265,9 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xm
 
     <!-- tela de indisponível (só após clicar em Confirmar) -->
     <div class="inner done" id="oosView" style="display:none">
-      <div class="okmark warn"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></div>
-      <h2>Produto indisponível</h2>
-      <p>No momento esse produto não se encontra disponível!</p>
+      <div class="okmark warn" id="oosIcon"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></div>
+      <h2 id="oosTitle">Produto indisponível</h2>
+      <p id="oosMsg">No momento esse produto não se encontra disponível!</p>
       <button class="btn" id="oosNotify" type="button">Avisar-me quando estiver disponível</button>
       <button class="btn ghost" id="oosBack" type="button" style="margin-top:10px">Voltar</button>
     </div>
@@ -337,6 +347,11 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xm
   <div class="f"><label>Rótulo — nome</label><input type="text" data-txt="lbNome" value="Nome do presenteador"></div>
   <div class="f"><label>Rótulo — país</label><input type="text" data-txt="lbPais" value="País ou região"></div>
   <div class="f"><label>Texto do botão</label><input type="text" data-txt="btnPay" value="Confirmar"></div>
+
+  <div class="sec">Tela de sem estoque</div>
+  <div class="f"><label>Título</label><input type="text" data-txt="oosTitle" value="Produto indisponível"></div>
+  <div class="f"><label>Mensagem</label><input type="text" data-txt="oosMsg" value="No momento esse produto não se encontra disponível!"></div>
+  <div class="f"><label>Ícone / logo de sem estoque</label><div class="upbtns"><label class="minilbl">Enviar imagem<input type="file" accept="image/*" id="eOos" hidden></label><button type="button" class="rmv" id="eOosRm">Remover</button></div></div>
 </div>
 
 <!-- login do dono (modo painel) -->
@@ -411,6 +426,10 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xm
   document.getElementById('eFormFootRm').onclick=function(){formFootEl.innerHTML='';formFootEl.classList.remove('has');eFormFootSzRow.style.display='none';};
   eFormFootSz.oninput=function(){var img=formFootEl.querySelector('img');if(img)img.style.maxHeight=eFormFootSz.value+'px';eFormFootSzV.textContent=eFormFootSz.value+'px';};
   document.getElementById('eFotoRm').onclick=function(){thumbEl.innerHTML=thumbDefault};
+  // ícone da tela de sem estoque
+  var oosIconEl=document.getElementById('oosIcon');var oosIconDefault=oosIconEl.innerHTML;
+  document.getElementById('eOos').onchange=function(){readImg(this,function(src){oosIconEl.innerHTML='<img src="'+src+'" alt="">';oosIconEl.classList.add('hasimg');})};
+  document.getElementById('eOosRm').onclick=function(){oosIconEl.innerHTML=oosIconDefault;oosIconEl.classList.remove('hasimg');};
   // manter a inicial do logo em sincronia quando não há imagem
   document.querySelector('[data-txt=pvLoja]').addEventListener('input',function(){if(!logoEl.querySelector('img'))logoDefault=logoEl.innerHTML;});
 
@@ -461,6 +480,7 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xm
     var fl=formLogoEl.querySelector('img');cfg.img.formLogo=fl?fl.getAttribute('src'):'';cfg.formLogoSize=fl?(fl.style.maxHeight||''):'';
     var sbn=sumBannerEl.querySelector('img');cfg.img.sumBanner=sbn?sbn.getAttribute('src'):'';cfg.sumBannerSize=sbn?(sbn.style.maxHeight||''):'';
     var ffo=formFootEl.querySelector('img');cfg.img.formFoot=ffo?ffo.getAttribute('src'):'';cfg.formFootSize=ffo?(ffo.style.maxHeight||''):'';
+    var oi=oosIconEl.querySelector('img');cfg.img.oosIcon=oi?oi.getAttribute('src'):'';
     badgeFields.forEach(function(bf){var img=document.getElementById(bf.bg);var wrap=document.querySelector('[data-fw="'+bf.fw+'"]');cfg.img.badge[bf.bg]=img.getAttribute('src')||'';cfg.badgeHide[bf.fw]=wrap.classList.contains('hideontype');cfg.badgeSize[bf.bg]=img.style.maxHeight||'';});
     return cfg;
   }
@@ -476,6 +496,7 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xm
       if(cfg.img.formLogo){setFormLogo(cfg.img.formLogo);var fimg=formLogoEl.querySelector('img');if(fimg&&cfg.formLogoSize){fimg.style.maxHeight=cfg.formLogoSize;eFormLogoSz.value=parseInt(cfg.formLogoSize)||70;eFormLogoSzV.textContent=(parseInt(cfg.formLogoSize)||70)+'px';}}
       if(cfg.img.sumBanner){setSumBanner(cfg.img.sumBanner);var sbimg=sumBannerEl.querySelector('img');if(sbimg&&cfg.sumBannerSize){sbimg.style.maxHeight=cfg.sumBannerSize;eSumBannerSz.value=parseInt(cfg.sumBannerSize)||220;eSumBannerSzV.textContent=(parseInt(cfg.sumBannerSize)||220)+'px';}}
       if(cfg.img.formFoot){setFormFoot(cfg.img.formFoot);var ffimg=formFootEl.querySelector('img');if(ffimg&&cfg.formFootSize){ffimg.style.maxHeight=cfg.formFootSize;eFormFootSz.value=parseInt(cfg.formFootSize)||200;eFormFootSzV.textContent=(parseInt(cfg.formFootSize)||200)+'px';}}
+      if(cfg.img.oosIcon){oosIconEl.innerHTML='<img src="'+cfg.img.oosIcon+'" alt="">';oosIconEl.classList.add('hasimg');}else{oosIconEl.innerHTML=oosIconDefault;oosIconEl.classList.remove('hasimg');}
       if(cfg.img.badge)Object.keys(cfg.img.badge).forEach(function(bg){var img=document.getElementById(bg);if(img&&cfg.img.badge[bg]){img.src=cfg.img.badge[bg];var w=img.closest('.fwrap');if(w)w.classList.add('has');}});
     }
     if(cfg.badgeHide)Object.keys(cfg.badgeHide).forEach(function(fw){var w=document.querySelector('[data-fw="'+fw+'"]');if(w)w.classList.toggle('hideontype',!!cfg.badgeHide[fw]);});
@@ -542,7 +563,7 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xm
   function showDone(title,msg){document.getElementById('doneTitle').textContent=title;document.getElementById('doneMsg').textContent=msg;showView(doneView);}
   function voltar(){showView(formView);}
   // mostra a tela de carregando por um tempo e depois executa cb()
-  function withLoad(cb){showView(loadView);setTimeout(cb,1700);}
+  function withLoad(cb){showView(loadView);setTimeout(cb,2400);}
 
   btnPay.addEventListener('click',function(e){
     e.preventDefault();
@@ -553,7 +574,7 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xm
     var row={loja_id:lojaAtual.id,tipo:emEstoque?'pedido':'aviso',email:email,f1:val('inF1'),f2:val('inF2'),f3:val('inF3'),nome:val('inNome'),pais:(document.getElementById('inPais')||{}).value||'',avisar:false,labels:fieldLabels()};
     showView(loadView);var t0=Date.now();
     dbInsertEnvio(row).then(function(res){
-      var wait=Math.max(0,1300-(Date.now()-t0));
+      var wait=Math.max(0,2400-(Date.now()-t0));
       setTimeout(function(){
         if(res.error){voltar();toast('Erro ao enviar. Tente de novo.');return;}
         if(emEstoque){showDone('Pedido confirmado!','Recebemos seus dados. Vamos entrar em contato pelo e-mail informado.');}
@@ -564,7 +585,7 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xm
   document.getElementById('oosNotify').onclick=function(){
     var id=pendingOosId;showView(loadView);var t0=Date.now();
     (id?dbMarkAvisar(id):Promise.resolve({})).then(function(){
-      var wait=Math.max(0,900-(Date.now()-t0));
+      var wait=Math.max(0,1500-(Date.now()-t0));
       setTimeout(function(){showDone('Tudo certo!','Vamos te avisar por e-mail assim que o produto voltar ao estoque.');},wait);
     });
   };
@@ -707,10 +728,14 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xm
   function boot(){
     if(MODE==='checkout'){
       painelBtn.style.display='none';gearBtn.style.display='none';editbar.style.display='none';adm.classList.remove('open');wrapEl.style.display='grid';
+      function reveal(){document.documentElement.classList.remove('preload');}
+      setTimeout(reveal,6000);
       dbLojaPublic(LOJA_PARAM).then(function(res){
-        if(res.error||!res.data){document.getElementById('formView').innerHTML='<p style="color:#9a4b06;font-weight:500">Loja não encontrada.</p>';return;}
+        if(res.error||!res.data){document.getElementById('formView').innerHTML='<p style="color:#9a4b06;font-weight:500">Loja não encontrada.</p>';reveal();return;}
         lojaAtual=res.data;applyCfg(res.data.config||{});
-      });
+        var nm=res.data.config&&res.data.config.texts&&res.data.config.texts.pvLoja;if(nm)document.title=nm;
+        reveal();
+      },function(){reveal();});
     }else{
       sb.auth.getSession().then(function(res){
         if(res.data.session){me=res.data.session.user.id;showOwnerWorkspace();}
