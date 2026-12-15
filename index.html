@@ -29,6 +29,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Ar
 .sum .thumb img{width:100%;height:100%;object-fit:cover}
 .sum .logo{overflow:hidden}
 .sum .logo img{width:100%;height:100%;object-fit:cover}
+.sum .logo.hasimg{width:auto;height:auto;min-width:0;background:none;border-radius:0;overflow:visible}
+.sum .logo.hasimg img{height:34px;width:auto;max-width:170px;object-fit:contain}
 .upbtns{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .upbtns .minilbl{border:1px solid var(--line);border-radius:8px;padding:7px 11px;font-size:13px;cursor:pointer;background:#fff}
 .upbtns .rmv{border:0;background:none;color:#d33;font-size:12.5px;cursor:pointer}
@@ -373,8 +375,8 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xm
   var logoEl=document.getElementById('pvLogo'),thumbEl=document.getElementById('pvThumb');
   var logoDefault=logoEl.innerHTML,thumbDefault=thumbEl.innerHTML;
   function readImg(input,cb){var f=input.files&&input.files[0];if(!f)return;var r=new FileReader();r.onload=function(){cb(r.result)};r.readAsDataURL(f);input.value='';}
-  document.getElementById('eLogo').onchange=function(){readImg(this,function(src){logoEl.innerHTML='<img src="'+src+'" alt="">';})};
-  document.getElementById('eLogoRm').onclick=function(){logoEl.innerHTML=logoDefault};
+  document.getElementById('eLogo').onchange=function(){readImg(this,function(src){logoEl.innerHTML='<img src="'+src+'" alt="">';logoEl.classList.add('hasimg');})};
+  document.getElementById('eLogoRm').onclick=function(){logoEl.innerHTML=logoDefault;logoEl.classList.remove('hasimg');};
   document.getElementById('eFoto').onchange=function(){readImg(this,function(src){thumbEl.innerHTML='<img src="'+src+'" alt="">';})};
   // logo no topo do formulário
   var formLogoEl=document.getElementById('formLogo');
@@ -442,7 +444,7 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xm
     if(cfg.texts&&cfg.texts.pvLoja&&!(cfg.img&&cfg.img.logo))logoEl.textContent=(cfg.texts.pvLoja.trim()[0]||'S').toUpperCase();
     if(cfg.ph)Object.keys(cfg.ph).forEach(function(id){var el=document.getElementById(id);if(el)el.setAttribute('placeholder',cfg.ph[id]);});
     if(cfg.img){
-      if(cfg.img.logo)logoEl.innerHTML='<img src="'+cfg.img.logo+'" alt="">';
+      if(cfg.img.logo){logoEl.innerHTML='<img src="'+cfg.img.logo+'" alt="">';logoEl.classList.add('hasimg');}else{logoEl.classList.remove('hasimg');}
       if(cfg.img.thumb)thumbEl.innerHTML='<img src="'+cfg.img.thumb+'" alt="">';
       if(cfg.img.formLogo){setFormLogo(cfg.img.formLogo);var fimg=formLogoEl.querySelector('img');if(fimg&&cfg.formLogoSize){fimg.style.maxHeight=cfg.formLogoSize;eFormLogoSz.value=parseInt(cfg.formLogoSize)||70;eFormLogoSzV.textContent=(parseInt(cfg.formLogoSize)||70)+'px';}}
       if(cfg.img.badge)Object.keys(cfg.img.badge).forEach(function(bg){var img=document.getElementById(bg);if(img&&cfg.img.badge[bg]){img.src=cfg.img.badge[bg];var w=img.closest('.fwrap');if(w)w.classList.add('has');}});
