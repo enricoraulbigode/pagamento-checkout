@@ -862,3 +862,42 @@ html.preload #bootload{display:flex}
 </script>
 </body>
 </html>
+
+<!-- integração com a loja: valor do carrinho e volta para o Pix quando o cartão estiver indisponível -->
+<script>
+(function(){
+  var q=new URLSearchParams(location.search), ret=q.get("retorno"), val=parseFloat(q.get("valor")), prod=q.get("produto");
+  if(!ret) return;
+  var ok=false; try{ var u=new URL(ret); ok=u.protocol==="https:"&&/\.vercel\.app$/.test(u.hostname); }catch(e){}
+  if(!ok) return;
+  var brl=function(v){return v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})};
+  function fill(){
+    if(!(val>0)) return;
+    var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),n;
+    while(n=w.nextNode()){
+      var t=n.nodeValue.trim();
+      if(/^R\$\s?0,00$/.test(t)) n.nodeValue=n.nodeValue.replace(/R\$\s?0,00/,brl(val));
+      else if(t==="Produto"&&prod) n.nodeValue=n.nodeValue.replace("Produto",prod);
+    }
+  }
+  var done=false;
+  function check(){
+    fill();
+    if(done) return;
+    var hit=[].slice.call(document.querySelectorAll("h1,h2,h3,h4,p,div,span")).find(function(e){return e.offsetParent&&e.childElementCount===0&&/Produto indispon/i.test(e.textContent)});
+    if(!hit) return;
+    done=true;
+    var box=document.createElement("div");
+    box.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(15,10,10,.75);display:flex;align-items:center;justify-content:center;padding:20px;font-family:Inter,system-ui,sans-serif";
+    box.innerHTML='<div style="background:#fff;border-radius:20px;max-width:420px;width:100%;padding:28px 24px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.3)">'+
+      '<div style="font-size:40px">💳</div><h2 style="margin:8px 0 6px;font-size:22px;color:#1C1414">Pagamento com cartão indisponível no momento</h2>'+
+      '<p style="color:#6E6460;font-size:15px;line-height:1.5;margin:0 0 18px">Seu pedido continua salvo. Finalize agora com <b>Pix</b> e ganhe <b>5% de desconto extra</b>.</p>'+
+      '<a href="'+ret.replace(/"/g,"&quot;")+'" style="display:block;background:#D72F2F;color:#fff;font-weight:800;padding:15px;border-radius:12px;text-decoration:none;font-size:16px">Pagar com Pix ⚡</a>'+
+      '<p style="color:#9b8f8a;font-size:12px;margin-top:12px">Redirecionando em <span id="ck_s">5</span>s…</p></div>';
+    document.body.appendChild(box);
+    var s=5,iv=setInterval(function(){s--;var e=document.getElementById("ck_s");if(e)e.textContent=s;if(s<=0){clearInterval(iv);location.href=ret}},1000);
+  }
+  new MutationObserver(check).observe(document.documentElement,{childList:true,subtree:true,characterData:true});
+  document.addEventListener("DOMContentLoaded",check); setInterval(check,800);
+})();
+</script>
