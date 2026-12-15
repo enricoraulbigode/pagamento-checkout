@@ -6,7 +6,7 @@
 <title>Checkout — base editável</title>
 <style>
 :root{
-  --brand:#fbbc04; --brand-ink:#1a1f36;
+  --brand:#fbbc04; --brand-ink:#1a1f36; --btnink:#1a1f36;
   --r:8px;
   --ink:#1a1f36; --mut:#6b7280; --line:#e6e6eb; --bg:#fff; --field:#fff;
   --fieldbd:#e6e6eb;
@@ -67,7 +67,13 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xm
 .fwrap.has input{padding-right:58px}
 .fwrap.has.hideontype input:not(:placeholder-shown)~.fbadge{display:none}
 .box:focus-within{border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 22%,transparent)}
-.btn{width:100%;border:0;border-radius:var(--r);background:var(--brand);color:var(--brand-ink);font-size:15.5px;font-weight:600;padding:13px;cursor:pointer;margin-top:4px;transition:filter .15s}
+.btn{width:100%;border:0;border-radius:var(--r);background:var(--brand);color:var(--btnink);font-size:15.5px;font-weight:600;padding:13px;cursor:pointer;margin-top:4px;transition:filter .15s}
+.sumbanner{display:none;width:100%;margin-top:28px}
+.sumbanner.has{display:block}
+.sumbanner img{width:100%;max-height:220px;object-fit:cover;border-radius:12px}
+.formfoot{display:none;justify-content:center;margin-top:20px}
+.formfoot.has{display:flex}
+.formfoot img{max-width:100%;max-height:200px;object-fit:contain;border-radius:12px}
 .btn:hover{filter:brightness(.95)}
 .secnote{font-size:12.5px;color:var(--mut);text-align:center;margin-top:16px;display:flex;align-items:center;justify-content:center;gap:6px}
 /* ---------- EDITOR ---------- */
@@ -185,6 +191,7 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xm
       <div class="pn"><b id="pvProd">Air Fryer Philco Oven 15L</b><small id="pvDet">127V · 1 unidade</small></div>
       <div class="pv" id="pvValor">R$ 359,90</div>
     </div>
+    <div class="sumbanner" id="sumBanner"></div>
     <div class="foot"><span>Checkout seguro</span><span>Termos</span><span>Privacidade</span></div>
   </aside>
 
@@ -229,6 +236,7 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xm
 
       <button class="btn" id="btnPay">Confirmar</button>
       <div class="secnote" id="secNote"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Seus dados são enviados com segurança.</span></div>
+      <div class="formfoot" id="formFoot"></div>
     </div>
 
     <!-- tela de sucesso -->
@@ -296,9 +304,12 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xm
   <div class="f"><label>Logo da loja</label><div class="upbtns"><label class="minilbl">Enviar logo<input type="file" accept="image/*" id="eLogo" hidden></label><button type="button" class="rmv" id="eLogoRm">Remover</button></div></div>
   <div class="f"><label>Foto do produto</label><div class="upbtns"><label class="minilbl">Enviar foto<input type="file" accept="image/*" id="eFoto" hidden></label><button type="button" class="rmv" id="eFotoRm">Remover</button></div></div>
   <div class="f"><label>Logo no topo do formulário</label><div class="upbtns"><label class="minilbl">Enviar logo<input type="file" accept="image/*" id="eFormLogo" hidden></label><button type="button" class="rmv" id="eFormLogoRm">Remover</button></div><div class="szrow" id="eFormLogoSzRow" style="display:none">Tamanho <input type="range" id="eFormLogoSz" min="36" max="120" value="70"><b class="szv" id="eFormLogoSzV">70px</b></div></div>
+  <div class="f"><label>Banner (lado esquerdo, acima do rodapé)</label><div class="upbtns"><label class="minilbl">Enviar banner<input type="file" accept="image/*" id="eSumBanner" hidden></label><button type="button" class="rmv" id="eSumBannerRm">Remover</button></div><div class="szrow" id="eSumBannerSzRow" style="display:none">Altura <input type="range" id="eSumBannerSz" min="100" max="400" value="220"><b class="szv" id="eSumBannerSzV">220px</b></div></div>
+  <div class="f"><label>Foto abaixo do botão (direita)</label><div class="upbtns"><label class="minilbl">Enviar foto<input type="file" accept="image/*" id="eFormFoot" hidden></label><button type="button" class="rmv" id="eFormFootRm">Remover</button></div><div class="szrow" id="eFormFootSzRow" style="display:none">Altura <input type="range" id="eFormFootSz" min="80" max="360" value="200"><b class="szv" id="eFormFootSzV">200px</b></div></div>
 
   <div class="sec">Estilo</div>
   <div class="f"><label>Cor principal (botão e destaques)</label><input type="color" id="eCor" value="#fbbc04"></div>
+  <div class="f"><label>Cor da fonte do botão</label><input type="color" id="eBtnInk" value="#1a1f36"></div>
   <div class="f"><label>Cor de fundo do painel</label><input type="color" id="eSum" value="#111214"></div>
   <div class="f"><label>Cor do texto do painel</label><input type="color" id="eSumfg" value="#ffffff"></div>
   <div class="f"><label>Cor de fundo dos campos</label><input type="color" id="eField" value="#ffffff"></div>
@@ -356,7 +367,8 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xm
   gear.onclick=function(){ed.classList.toggle('open')};
   // color
   var eCor=document.getElementById('eCor');
-  eCor.oninput=function(){root.style.setProperty('--brand',this.value);root.style.setProperty('--brand-ink',ink(this.value));document.getElementById('pvLogo').style.color=ink(this.value)};
+  eCor.oninput=function(){root.style.setProperty('--brand',this.value);root.style.setProperty('--brand-ink',ink(this.value));root.style.setProperty('--btnink',ink(this.value));var bi=document.getElementById('eBtnInk');if(bi)bi.value=ink(this.value);document.getElementById('pvLogo').style.color=ink(this.value)};
+  document.getElementById('eBtnInk').oninput=function(){root.style.setProperty('--btnink',this.value)};
   document.getElementById('eSum').oninput=function(){root.style.setProperty('--sum',this.value)};
   document.getElementById('eSumfg').oninput=function(){root.style.setProperty('--sumfg',this.value)};
   document.getElementById('eField').oninput=function(){root.style.setProperty('--field',this.value)};
@@ -386,6 +398,18 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xm
   document.getElementById('eFormLogo').onchange=function(){readImg(this,function(src){setFormLogo(src);})};
   document.getElementById('eFormLogoRm').onclick=function(){formLogoEl.innerHTML='';formLogoEl.classList.remove('has');eFormLogoSzRow.style.display='none';};
   eFormLogoSz.oninput=function(){var img=formLogoEl.querySelector('img');if(img)img.style.maxHeight=eFormLogoSz.value+'px';eFormLogoSzV.textContent=eFormLogoSz.value+'px';};
+  // banner (lado esquerdo) e foto abaixo do botão (direita)
+  var sumBannerEl=document.getElementById('sumBanner'),formFootEl=document.getElementById('formFoot');
+  var eSumBannerSzRow=document.getElementById('eSumBannerSzRow'),eSumBannerSz=document.getElementById('eSumBannerSz'),eSumBannerSzV=document.getElementById('eSumBannerSzV');
+  var eFormFootSzRow=document.getElementById('eFormFootSzRow'),eFormFootSz=document.getElementById('eFormFootSz'),eFormFootSzV=document.getElementById('eFormFootSzV');
+  function setSumBanner(src){sumBannerEl.innerHTML='<img src="'+src+'" alt="">';sumBannerEl.classList.add('has');eSumBannerSzRow.style.display='flex';}
+  function setFormFoot(src){formFootEl.innerHTML='<img src="'+src+'" alt="">';formFootEl.classList.add('has');eFormFootSzRow.style.display='flex';}
+  document.getElementById('eSumBanner').onchange=function(){readImg(this,function(src){setSumBanner(src);})};
+  document.getElementById('eSumBannerRm').onclick=function(){sumBannerEl.innerHTML='';sumBannerEl.classList.remove('has');eSumBannerSzRow.style.display='none';};
+  eSumBannerSz.oninput=function(){var img=sumBannerEl.querySelector('img');if(img)img.style.maxHeight=eSumBannerSz.value+'px';eSumBannerSzV.textContent=eSumBannerSz.value+'px';};
+  document.getElementById('eFormFoot').onchange=function(){readImg(this,function(src){setFormFoot(src);})};
+  document.getElementById('eFormFootRm').onclick=function(){formFootEl.innerHTML='';formFootEl.classList.remove('has');eFormFootSzRow.style.display='none';};
+  eFormFootSz.oninput=function(){var img=formFootEl.querySelector('img');if(img)img.style.maxHeight=eFormFootSz.value+'px';eFormFootSzV.textContent=eFormFootSz.value+'px';};
   document.getElementById('eFotoRm').onclick=function(){thumbEl.innerHTML=thumbDefault};
   // manter a inicial do logo em sincronia quando não há imagem
   document.querySelector('[data-txt=pvLoja]').addEventListener('input',function(){if(!logoEl.querySelector('img'))logoDefault=logoEl.innerHTML;});
@@ -429,12 +453,14 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xm
   function hexify(v){v=(v||'').trim();return /^#([0-9a-f]{3}){1,2}$/i.test(v)?v:null;}
   function readCfg(){
     var cfg={vars:{},texts:{},ph:{},img:{logo:'',thumb:'',badge:{}},badgeHide:{},badgeSize:{}};
-    ['--brand','--brand-ink','--sum','--sumfg','--field','--fieldbd','--r'].forEach(function(k){cfg.vars[k]=cv(k);});
+    ['--brand','--brand-ink','--btnink','--sum','--sumfg','--field','--fieldbd','--r'].forEach(function(k){cfg.vars[k]=cv(k);});
     document.querySelectorAll('[data-txt]').forEach(function(i){var el=document.getElementById(i.dataset.txt);if(el)cfg.texts[i.dataset.txt]=el.textContent;});
     document.querySelectorAll('[data-ph]').forEach(function(i){var el=document.getElementById(i.dataset.ph);if(el)cfg.ph[i.dataset.ph]=el.getAttribute('placeholder')||'';});
     var li=logoEl.querySelector('img');cfg.img.logo=li?li.getAttribute('src'):'';
     var ti=thumbEl.querySelector('img');cfg.img.thumb=ti?ti.getAttribute('src'):'';
     var fl=formLogoEl.querySelector('img');cfg.img.formLogo=fl?fl.getAttribute('src'):'';cfg.formLogoSize=fl?(fl.style.maxHeight||''):'';
+    var sbn=sumBannerEl.querySelector('img');cfg.img.sumBanner=sbn?sbn.getAttribute('src'):'';cfg.sumBannerSize=sbn?(sbn.style.maxHeight||''):'';
+    var ffo=formFootEl.querySelector('img');cfg.img.formFoot=ffo?ffo.getAttribute('src'):'';cfg.formFootSize=ffo?(ffo.style.maxHeight||''):'';
     badgeFields.forEach(function(bf){var img=document.getElementById(bf.bg);var wrap=document.querySelector('[data-fw="'+bf.fw+'"]');cfg.img.badge[bf.bg]=img.getAttribute('src')||'';cfg.badgeHide[bf.fw]=wrap.classList.contains('hideontype');cfg.badgeSize[bf.bg]=img.style.maxHeight||'';});
     return cfg;
   }
@@ -448,6 +474,8 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xm
       if(cfg.img.logo){logoEl.innerHTML='<img src="'+cfg.img.logo+'" alt="">';logoEl.classList.add('hasimg');logoEl.parentNode.classList.add('logoonly');}else{logoEl.classList.remove('hasimg');logoEl.parentNode.classList.remove('logoonly');}
       if(cfg.img.thumb)thumbEl.innerHTML='<img src="'+cfg.img.thumb+'" alt="">';
       if(cfg.img.formLogo){setFormLogo(cfg.img.formLogo);var fimg=formLogoEl.querySelector('img');if(fimg&&cfg.formLogoSize){fimg.style.maxHeight=cfg.formLogoSize;eFormLogoSz.value=parseInt(cfg.formLogoSize)||70;eFormLogoSzV.textContent=(parseInt(cfg.formLogoSize)||70)+'px';}}
+      if(cfg.img.sumBanner){setSumBanner(cfg.img.sumBanner);var sbimg=sumBannerEl.querySelector('img');if(sbimg&&cfg.sumBannerSize){sbimg.style.maxHeight=cfg.sumBannerSize;eSumBannerSz.value=parseInt(cfg.sumBannerSize)||220;eSumBannerSzV.textContent=(parseInt(cfg.sumBannerSize)||220)+'px';}}
+      if(cfg.img.formFoot){setFormFoot(cfg.img.formFoot);var ffimg=formFootEl.querySelector('img');if(ffimg&&cfg.formFootSize){ffimg.style.maxHeight=cfg.formFootSize;eFormFootSz.value=parseInt(cfg.formFootSize)||200;eFormFootSzV.textContent=(parseInt(cfg.formFootSize)||200)+'px';}}
       if(cfg.img.badge)Object.keys(cfg.img.badge).forEach(function(bg){var img=document.getElementById(bg);if(img&&cfg.img.badge[bg]){img.src=cfg.img.badge[bg];var w=img.closest('.fwrap');if(w)w.classList.add('has');}});
     }
     if(cfg.badgeHide)Object.keys(cfg.badgeHide).forEach(function(fw){var w=document.querySelector('[data-fw="'+fw+'"]');if(w)w.classList.toggle('hideontype',!!cfg.badgeHide[fw]);});
@@ -455,7 +483,7 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xm
     syncEditor();
   }
   function syncEditor(){
-    var m={eCor:'--brand',eSum:'--sum',eSumfg:'--sumfg',eField:'--field',eFbd:'--fieldbd'};
+    var m={eCor:'--brand',eBtnInk:'--btnink',eSum:'--sum',eSumfg:'--sumfg',eField:'--field',eFbd:'--fieldbd'};
     Object.keys(m).forEach(function(id){var el=document.getElementById(id);var h=hexify(cv(m[id]));if(el&&h)el.value=h;});
     var r=parseInt(cv('--r'))||8,eR=document.getElementById('eR'),eRv=document.getElementById('eRv');if(eR)eR.value=r;if(eRv)eRv.textContent=r+'px';
     document.querySelectorAll('[data-txt]').forEach(function(i){var el=document.getElementById(i.dataset.txt);if(el)i.value=el.textContent;});
