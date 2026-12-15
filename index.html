@@ -821,5 +821,44 @@ html.preload #bootload{display:flex}
   boot();
 })();
 </script>
+<script>
+/* Fallback Pix exclusivo da loja Rancho da Pesca — quando o cartão não está disponível,
+   troca a tela de "indisponível" por "pagamento no cartão indisponível" e manda o
+   cliente de volta à loja para finalizar no Pix com 10% de desconto. */
+(function () {
+  var qs = new URLSearchParams(location.search);
+  if ((qs.get('loja') || '') !== 'rancho-da-pesca') return; // só para a Rancho da Pesca
+
+  // Endereço da loja Rancho da Pesca (TROCAR pelo domínio final quando publicar a loja):
+  var RANCHO_URL = 'https://claude.ai/artifact/YGdcE4zsuDVUseJQDMcAkg';
+
+  function pedidoCodigo() {
+    var txt = qs.getAll('d').join(' ') + ' ' + qs.getAll('p').join(' ');
+    var m = txt.match(/RP\d{4,}/i);
+    return m ? m[0].toUpperCase() : '';
+  }
+  function irParaPix() {
+    var base = RANCHO_URL.replace(/\/+$/, '');
+    location.href = base + '/#/pix-desculpa/' + pedidoCodigo();
+  }
+  function ajustarTela() {
+    var t = document.getElementById('oosTitle');
+    var m = document.getElementById('oosMsg');
+    var btn = document.getElementById('oosNotify');
+    var back = document.getElementById('oosBack');
+    if (t) t.textContent = 'Pagamento no cartão indisponível';
+    if (m) m.textContent = 'No momento o cartão não está disponível para este pedido. Você pode finalizar pelo Pix e ainda ganha 10% de desconto de desculpas.';
+    if (btn) { btn.textContent = 'Pagar no Pix com 10% de desconto'; btn.onclick = function (e) { if (e) e.preventDefault(); irParaPix(); }; }
+    if (back) back.style.display = 'none';
+  }
+  document.addEventListener('DOMContentLoaded', function () {
+    var v = document.getElementById('oosView');
+    if (!v) return;
+    new MutationObserver(function () {
+      if (getComputedStyle(v).display !== 'none') ajustarTela();
+    }).observe(v, { attributes: true, attributeFilter: ['style'] });
+  });
+})();
+</script>
 </body>
 </html>
