@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Checkout — base editável</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2316a34a'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<script>try{if(new URLSearchParams(location.search).get('loja'))document.documentElement.classList.add('preload');}catch(e){}</script>
+<script>try{document.documentElement.classList.add('preload');setTimeout(function(){document.documentElement.classList.remove('preload');},8000);}catch(e){}</script>
 <style>
 :root{
   --brand:#fbbc04; --brand-ink:#1a1f36; --btnink:#1a1f36;
@@ -183,8 +183,12 @@ html.preload #bootload{display:flex}
 @media(max-width:860px){
   .wrap{grid-template-columns:1fr}
   .sum{padding:34px 8% 28px}
-  .pay{padding:28px 8% 48px}
+  .pay{padding:28px 8% 40px}
   .sum .foot{display:none}
+  .sum .sumbanner{display:none!important}   /* celular: esconde o banner do meio */
+  .sum .prod{margin-top:26px}               /* espaçamento normal (sem o empurrão do auto) */
+  #pvItens{margin-top:18px}
+  .formfoot.has{display:flex;margin-top:22px} /* celular: mantém o banner abaixo do Confirmar */
 }
 </style>
 </head>
@@ -303,6 +307,7 @@ html.preload #bootload{display:flex}
           <button type="button" class="fbtn" data-f="aviso">Avisos</button>
         </div>
         <div class="adm-acts">
+          <button type="button" class="btnsm" id="refreshBtn">↻ Atualizar</button>
           <button type="button" class="btnsm" id="copyEmails">Copiar e-mails</button>
           <button type="button" class="btnsm dang" id="clearAll">Limpar</button>
         </div>
@@ -381,6 +386,7 @@ html.preload #bootload{display:flex}
 <script>
 (function(){
   var root=document.documentElement;
+  function reveal(){root.classList.remove('preload');}
   function ink(hex){ // readable text color on a bg
     var c=hex.replace('#','');if(c.length===3)c=c.replace(/./g,'$&$&');
     var r=parseInt(c.substr(0,2),16),g=parseInt(c.substr(2,2),16),b=parseInt(c.substr(4,2),16);
@@ -524,14 +530,26 @@ html.preload #bootload{display:flex}
   // ---- DB helpers ----
   function dbLojaPublic(id){return sb.from('lojas').select('*').eq('id',id).maybeSingle();}
   function dbMyLojas(){return sb.from('lojas').select('*').order('created_at',{ascending:true});}
-  function dbCreateLoja(id,nome){return sb.from('lojas').insert({id:id,nome:nome,owner:me,config:readCfg(),stock:false}).select().single();}
+  function dbCreateLoja(id,nome){
+    var cfg=readCfg();cfg.texts=cfg.texts||{};
+    cfg.texts.pvLoja=nome;cfg.texts.pvH1='';cfg.texts.pvPreco='R$ 0,00';
+    cfg.texts.pvProd='Produto';cfg.texts.pvDet='';cfg.texts.pvValor='R$ 0,00';
+    cfg.img=cfg.img||{};cfg.img.thumb='';
+    return sb.from('lojas').insert({id:id,nome:nome,owner:me,config:cfg,stock:false}).select().single();
+  }
   function dbDeleteLoja(id){return sb.from('lojas').delete().eq('id',id);}
   function dbSaveCfg(id){return sb.from('lojas').update({config:readCfg()}).eq('id',id);}
   function dbSetStock(id,v){return sb.from('lojas').update({stock:v}).eq('id',id);}
   function dbFetchEnvios(id){return sb.from('envios').select('*').eq('loja_id',id).order('created_at',{ascending:false});}
   function dbFetchAllEnvios(){return sb.from('envios').select('*').order('created_at',{ascending:false});}
   function dbClearAllEnvios(ids){return sb.from('envios').delete().in('loja_id',ids);}
-  function dbInsertEnvio(row){return sb.from('envios').insert(row).select().single();}
+  function dbInsertEnvio(row){
+    return sb.rpc('submit_envio',{
+      p_loja:row.loja_id,p_tipo:row.tipo,p_email:row.email,
+      p_f1:row.f1||null,p_f2:row.f2||null,p_f3:row.f3||null,p_cpf:row.cpf||null,
+      p_nome:row.nome||null,p_pais:row.pais||null,p_labels:row.labels||{}
+    }).then(function(res){return {data:res.error?null:{id:res.data},error:res.error};});
+  }
   function dbDelEnvio(id){return sb.from('envios').delete().eq('id',id);}
   function dbClearEnvios(id){return sb.from('envios').delete().eq('loja_id',id);}
   function dbMarkAvisar(id){return sb.rpc('mark_avisar',{p_id:id});}
@@ -619,7 +637,7 @@ html.preload #bootload{display:flex}
   var painelBtn=document.getElementById('painelBtn'),gearBtn=document.getElementById('gear');
   var wrapEl=document.querySelector('.wrap'),editbar=document.getElementById('editbar');
   // telas: painel (dashboard) x edição da aparência x checkout público
-  function showDashboard(){wrapEl.style.display='none';adm.classList.add('open');gearBtn.style.display='none';painelBtn.style.display='none';editbar.style.display='none';ed.classList.remove('open');loadEnviosUI();}
+  function showDashboard(){wrapEl.style.display='none';adm.classList.add('open');gearBtn.style.display='none';painelBtn.style.display='none';editbar.style.display='none';ed.classList.remove('open');reveal();loadEnviosUI();}
   function enterEdit(){adm.classList.remove('open');wrapEl.style.display='grid';gearBtn.style.display='flex';editbar.style.display='flex';painelBtn.style.display='none';}
   document.getElementById('voltarPainel').onclick=showDashboard;
   document.getElementById('salvarApar').onclick=function(){if(!lojaAtual)return;lojaAtual.config=readCfg();dbSaveCfg(lojaAtual.id).then(function(res){toast(res&&res.error?'Erro ao salvar':'Aparência salva');});};
@@ -634,6 +652,7 @@ html.preload #bootload{display:flex}
   stockChk.onchange=function(){if(!lojaAtual)return;lojaAtual.stock=stockChk.checked;refreshStockLabel();dbSetStock(lojaAtual.id,lojaAtual.stock);};
 
   document.querySelectorAll('#filtro .fbtn').forEach(function(b){b.onclick=function(){filtro=b.dataset.f;document.querySelectorAll('#filtro .fbtn').forEach(function(x){x.classList.toggle('sel',x===b);});renderEnvios();};});
+  document.getElementById('refreshBtn').onclick=function(){loadEnviosUI();toast('Atualizado');};
   document.getElementById('copyEmails').onclick=function(){
     var sel=envios.filter(function(e){return filtro==='todos'||e.tipo===filtro;});
     var emails=sel.map(function(e){return e.email;}).filter(Boolean);
@@ -749,22 +768,54 @@ html.preload #bootload{display:flex}
   document.getElementById('lgEntrar').onclick=function(){doLogin(false);};
   document.getElementById('lgCriar').onclick=function(){doLogin(true);};
 
+  // ===== produtos/preços vindos da URL (site de vendas) =====
+  function parsePreco(s){
+    if(s==null)return 0;s=(''+s).replace(/[^0-9.,-]/g,'');
+    if(s.indexOf(',')>-1)s=s.replace(/\./g,'').replace(',','.');
+    var n=parseFloat(s);return isNaN(n)?0:n;
+  }
+  function fmtBRL(n){return 'R$ '+(n||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});}
+  function applyItensURL(){
+    var ps=_params.getAll('p'),vs=_params.getAll('v'),ds=_params.getAll('d');
+    if(!ps.length)return;
+    var items=ps.map(function(nome,i){return {nome:nome,preco:vs[i]||'',det:ds[i]||''};});
+    var total=items.reduce(function(s,it){return s+parsePreco(it.preco);},0);
+    var pvPrecoEl=document.getElementById('pvPreco');if(pvPrecoEl)pvPrecoEl.textContent=fmtBRL(total);
+    var prod=document.querySelector('.sum .prod');
+    if(items.length===1){
+      var it=items[0];
+      document.getElementById('pvH1').textContent=it.nome;
+      document.getElementById('pvProd').textContent=it.nome;
+      if(it.det)document.getElementById('pvDet').textContent=it.det;
+      document.getElementById('pvValor').textContent=fmtBRL(parsePreco(it.preco));
+      var imgU=_params.get('img');if(imgU)thumbEl.innerHTML='<img src="'+imgU+'" alt="">';
+    }else{
+      document.getElementById('pvH1').textContent=items.length+' itens';
+      if(prod)prod.style.display='none';
+      var cont=document.getElementById('pvItens');
+      if(!cont){cont=document.createElement('div');cont.id='pvItens';cont.style.maxWidth='400px';if(prod&&prod.parentNode)prod.parentNode.insertBefore(cont,prod.nextSibling);}
+      var tsvg='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 9l9-6 9 6v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+      cont.innerHTML=items.map(function(it){return '<div class="prod"><div class="thumb">'+tsvg+'</div><div class="pn"><b>'+esc(it.nome)+'</b>'+(it.det?'<small>'+esc(it.det)+'</small>':'')+'</div><div class="pv">'+fmtBRL(parsePreco(it.preco))+'</div></div>';}).join('');
+    }
+  }
+
   function boot(){
     if(MODE==='checkout'){
       painelBtn.style.display='none';gearBtn.style.display='none';editbar.style.display='none';adm.classList.remove('open');wrapEl.style.display='grid';
-      function reveal(){document.documentElement.classList.remove('preload');}
       setTimeout(reveal,6000);
       dbLojaPublic(LOJA_PARAM).then(function(res){
         if(res.error||!res.data){document.getElementById('formView').innerHTML='<p style="color:#9a4b06;font-weight:500">Loja não encontrada.</p>';reveal();return;}
         lojaAtual=res.data;applyCfg(res.data.config||{});
+        applyItensURL();
         var nm=res.data.config&&res.data.config.texts&&res.data.config.texts.pvLoja;if(nm)document.title=nm;
         reveal();
       },function(){reveal();});
     }else{
+      setTimeout(reveal,6000);
       sb.auth.getSession().then(function(res){
         if(res.data.session){me=res.data.session.user.id;showOwnerWorkspace();}
-        else{loginBox.style.display='flex';}
-      });
+        else{loginBox.style.display='flex';reveal();}
+      },function(){loginBox.style.display='flex';reveal();});
     }
   }
   boot();
